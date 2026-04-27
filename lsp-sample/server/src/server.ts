@@ -16,7 +16,10 @@ import {
 	TextDocumentSyncKind,
 	InitializeResult,
 	DocumentDiagnosticReportKind,
-	type DocumentDiagnosticReport
+	type DocumentDiagnosticReport,
+	Range,
+	TextDocumentEdit,
+	TextEdit
 } from 'vscode-languageserver/node';
 
 import {
@@ -26,6 +29,7 @@ import {
 // Create a connection for the server, using Node's IPC as a transport.
 // Also include all preview / proposed LSP features.
 const connection = createConnection(ProposedFeatures.all);
+const replaceApplePrefixRequest = 'custom/replaceApplePrefix';
 
 // Create a simple text document manager.
 const documents = new TextDocuments(TextDocument);
@@ -133,6 +137,32 @@ function getDocumentSettings(resource: string): Thenable<ExampleSettings> {
 // Only keep settings for open documents
 documents.onDidClose(e => {
 	documentSettings.delete(e.document.uri);
+});
+
+connection.onRequest(replaceApplePrefixRequest, async ({ uri }: { uri: string }) => {
+	const document = documents.get(uri);
+	if (document === undefined) {
+		return false;
+	}
+
+	if (!document.getText().startsWith('apple')) {
+		return false;
+	}
+
+	const editResult = await connection.workspace.applyEdit({
+		documentChanges: [
+			TextDocumentEdit.create(
+				{ uri: document.uri, version: document.version },
+				[TextEdit.replace(Range.create(0, 0, 0, 5), 'XXXXX')]
+			)
+		]
+	});
+
+	if (!editResult.applied && editResult.failureReason !== undefined) {
+		connection.console.log(editResult.failureReason);
+	}
+
+	return editResult.applied;
 });
 
 

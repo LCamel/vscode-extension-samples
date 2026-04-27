@@ -4,7 +4,7 @@
  * ------------------------------------------------------------------------------------------ */
 
 import * as path from 'path';
-import { workspace, ExtensionContext } from 'vscode';
+import { commands, workspace, window, ExtensionContext } from 'vscode';
 
 import {
 	LanguageClient,
@@ -14,6 +14,7 @@ import {
 } from 'vscode-languageclient/node';
 
 let client: LanguageClient;
+const replaceApplePrefixRequest = 'custom/replaceApplePrefix';
 
 export function activate(context: ExtensionContext) {
 	// The server is implemented in node
@@ -47,6 +48,19 @@ export function activate(context: ExtensionContext) {
 		'Language Server Example',
 		serverOptions,
 		clientOptions
+	);
+
+	context.subscriptions.push(
+		commands.registerCommand('languageServerExample.replaceApplePrefix', async () => {
+			const editor = window.activeTextEditor;
+			if (!editor || editor.document.languageId !== 'plaintext') {
+				return;
+			}
+
+			await client.sendRequest(replaceApplePrefixRequest, {
+				uri: editor.document.uri.toString()
+			});
+		})
 	);
 
 	// Start the client. This will also launch the server
